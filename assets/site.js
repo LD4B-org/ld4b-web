@@ -116,6 +116,18 @@ document.addEventListener('click', function(ev){
   }
   openHash(); window.addEventListener('hashchange', openHash);
 
+  // category slug of a part number (HubSpot property product_family); falls back to the product category page the
+  // form is on, '' when neither tells (contact page with a free-text request)
+  function productFamily(part){
+    var p = (part || '').toUpperCase(), m = p.match(/(^|[^A-Z])LD4B-(\d{3,4})/);
+    if (/(^|[^A-Z])(SLD4B|LED4B)/.test(p)) return 'slds';
+    if (/(^|[^A-Z])(APDTIA4B|PINTIA4B|APD4B|PD4B)/.test(p)) return 'photodiodes';
+    if (m) return +m[2] < 1270 ? 'laser-diodes-vis-nir' : 'laser-diodes-telecom';
+    if (/CONTROLLER/.test(p)) return 'controllers';
+    var c = location.pathname.match(/\/products\/(laser-diodes-vis-nir|laser-diodes-telecom|slds|photodiodes|controllers)\//);
+    return c ? c[1] : '';
+  }
+
   var form = document.getElementById('quote-form');
   if (!form) return;
   var part = [qs.get('part') || (vs && vs.getAttribute('data-part')), qs.get('pkg'), qs.get('fiber') && qs.get('fiber').replace('-', '/') + ' fiber'].filter(Boolean).join(', ');
@@ -133,12 +145,17 @@ document.addEventListener('click', function(ev){
     var heard = form.heard.value ? '\n\nHeard about us: ' + form.heard.value : '';
     var text = 'Part: ' + form.part.value + '\n' + form.message.value + heard + '\n\nName: ' + form.name.value + '\nCompany: ' + form.company.value + '\nCountry: ' + form.country.value;
     if (hs.portalId && hs.formId) {
-      var body = {fields: [
-        {name: 'email', value: form.email.value}, {name: 'firstname', value: form.name.value},
-        {name: 'company', value: form.company.value}, {name: 'country', value: form.country.value},
-        {name: 'message', value: 'Part: ' + form.part.value + '\n' + form.message.value + heard}],
+      // each answer goes to its own HubSpot property (Digital Alley, 2026-12-09): part number -> product,
+      // heard -> how_did_you_hear_about_us, product_family hidden and derived here; empty values are left out
+      var fields = [['email', form.email.value], ['firstname', form.name.value], ['company', form.company.value],
+        ['country', form.country.value], ['product', form.part.value], ['how_did_you_hear_about_us', form.heard.value],
+        ['product_family', productFamily(form.part.value)], ['message', form.message.value]];
+      var consent = {consentToProcess: true, text: 'I agree that LD4B processes my data to answer this request.'};
+      // optional product news: subscribes to the HubSpot subscription type "Marketing Information"
+      if (form.news.checked) consent.communications = [{value: true, subscriptionTypeId: 443805722, text: 'Send me LD4B product news by email, about twice a year. I can unsubscribe at any time.'}];
+      var body = {fields: fields.filter(function(f){ return f[1]; }).map(function(f){ return {name: f[0], value: f[1]}; }),
         context: {hutk: (document.cookie.match(/hubspotutk=([^;]*)/) || [])[1], pageUri: location.href, pageName: document.title},
-        legalConsentOptions: {consent: {consentToProcess: true, text: 'I agree that LD4B processes my data to answer this request.'}}};
+        legalConsentOptions: {consent: consent}};
       status.textContent = 'Sending…';
       fetch('https://api.hsforms.com/submissions/v3/integration/submit/' + hs.portalId + '/' + hs.formId, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)})
         .then(function(r){ if (!r.ok) throw new Error(r.status); ld4bEvent({event: 'quote_request', part: form.part.value, form_page: location.pathname, heard_about: form.heard.value}); status.textContent = 'Thank you. We will reply ASAP.'; status.classList.add('ok'); form.reset(); })
