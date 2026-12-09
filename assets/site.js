@@ -154,8 +154,9 @@ document.addEventListener('click', function(ev){
         // property: the spring and autumn mailings go to product_news_consent = true
         ['product_news_consent', form.news.checked ? 'true' : '']];
       var consent = {consentToProcess: true, text: 'I agree that LD4B processes my data to answer this request.'};
-      // optional product news: subscribes to the HubSpot subscription type "Marketing Information"
-      if (form.news.checked) consent.communications = [{value: true, subscriptionTypeId: 443805722, text: 'Send me LD4B product news by email, about twice a year. I can unsubscribe at any time.'}];
+      // optional consent to product news and to ad audiences on Google and LinkedIn (one box, owner 2026-12-09):
+      // subscribes to the HubSpot subscription type "Marketing Information"
+      if (form.news.checked) consent.communications = [{value: true, subscriptionTypeId: 443805722, text: 'Send me LD4B product news by email and relevant LD4B ads. I can opt out at any time.'}];
       var body = {fields: fields.filter(function(f){ return f[1]; }).map(function(f){ return {name: f[0], value: f[1]}; }),
         context: {hutk: (document.cookie.match(/hubspotutk=([^;]*)/) || [])[1], pageUri: location.href, pageName: document.title},
         legalConsentOptions: {consent: consent}};
