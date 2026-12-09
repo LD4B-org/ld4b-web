@@ -149,7 +149,10 @@ document.addEventListener('click', function(ev){
       // heard -> how_did_you_hear_about_us, product_family hidden and derived here; empty values are left out
       var fields = [['email', form.email.value], ['firstname', form.name.value], ['company', form.company.value],
         ['country', form.country.value], ['product', form.part.value], ['how_did_you_hear_about_us', form.heard.value],
-        ['product_family', productFamily(form.part.value)], ['message', form.message.value]];
+        ['product_family', productFamily(form.part.value)], ['message', form.message.value],
+        // HubSpot counts every contact as subscribed unless they opt out, so the news consent is also kept in its own
+        // property: the spring and autumn mailings go to product_news_consent = true
+        ['product_news_consent', form.news.checked ? 'true' : '']];
       var consent = {consentToProcess: true, text: 'I agree that LD4B processes my data to answer this request.'};
       // optional product news: subscribes to the HubSpot subscription type "Marketing Information"
       if (form.news.checked) consent.communications = [{value: true, subscriptionTypeId: 443805722, text: 'Send me LD4B product news by email, about twice a year. I can unsubscribe at any time.'}];
